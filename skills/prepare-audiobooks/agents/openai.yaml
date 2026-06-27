@@ -1,0 +1,4 @@
+interface:
+  display_name: "Многоязычная подготовка аудиокниг"
+  short_description: "Поиск метаданных и подготовка MP3-библиотек"
+  default_prompt: "Use $prepare-audiobooks to research metadata, audit, and safely prepare this audiobook library."

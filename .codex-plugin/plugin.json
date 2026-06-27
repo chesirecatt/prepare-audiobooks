@@ -1,0 +1,35 @@
+{
+  "name": "prepare-audiobooks",
+  "version": "0.5.0",
+  "description": "Поиск метаданных, аудит и безопасная подготовка MP3-аудиокниг для Android",
+  "author": {
+    "name": "Илья Поляков"
+  },
+  "license": "MIT",
+  "keywords": [
+    "audiobooks",
+    "mp3",
+    "id3",
+    "sirin",
+    "android",
+    "metadata"
+    ,"multilingual"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Подготовка аудиокниг",
+    "shortDescription": "Многоязычная подготовка MP3 для Android",
+    "longDescription": "Ищет библиографию по ISBN, DOI, автору и названию, опционально опрашивает каталог РГБ, проверяет ID3 и обложки и создаёт отдельную локализованную MP3-библиотеку.",
+    "developerName": "Илья Поляков",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Проверь эту папку с аудиокнигами.",
+      "Prepare this MP3 library for Sirin.",
+      "按所需语言检查并整理此有声书库。"
+    ]
+  }
+}

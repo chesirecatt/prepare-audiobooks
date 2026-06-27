@@ -1,0 +1,30 @@
+{
+  "source_root": "/path/to/audiobooks",
+  "output": "/path/to/sirin-ready",
+  "books": [
+    {
+      "sources": [
+        "Исходная папка/Часть 1",
+        "Исходная папка/Часть 2"
+      ],
+      "language": "ru",
+      "author": "Имя Автора",
+      "title": "Название книги",
+      "series": "Название цикла",
+      "series_part": 1,
+      "narrator": "Имя чтеца",
+      "year": 2020,
+      "isbn": "978-5-00-000000-0",
+      "doi": "",
+      "publisher": "Название издательства",
+      "work_url": "https://example.com/book-card",
+      "metadata_sources": [
+        "https://search.rsl.ru/"
+      ],
+      "description": "Проверенная аннотация книги на выбранном языке.",
+      "cover": "/path/to/cover.jpg",
+      "rename_tracks": true,
+      "force_generated_titles": false
+    }
+  ]
+}
