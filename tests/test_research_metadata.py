@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import importlib.util
 import io
 import json
+import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 import urllib.error
@@ -162,6 +165,42 @@ class ResearchMetadataTests(unittest.TestCase):
         self.assertEqual(item["year"], 2019)
         self.assertEqual(item["description"], "Abstract text.")
         self.assertEqual(item["identifiers"], {"doi": "10.1000/xyz"})
+
+    def test_non_retryable_http_error_is_not_retried(self) -> None:
+        error = urllib.error.HTTPError("https://x.invalid", 404, "Not Found", None, None)
+        with patch.object(MODULE.urllib.request, "urlopen", side_effect=error) as call:
+            with patch.object(MODULE.time, "sleep") as sleep:
+                with self.assertRaises(urllib.error.HTTPError):
+                    MODULE.get_json("https://x.invalid", 1)
+        self.assertEqual(call.call_count, 1)
+        sleep.assert_not_called()
+
+    def test_retryable_http_error_gives_up_after_three_attempts(self) -> None:
+        error = urllib.error.HTTPError("https://x.invalid", 503, "Busy", None, None)
+        with patch.object(MODULE.urllib.request, "urlopen", side_effect=[error, error, error]) as call:
+            with patch.object(MODULE.time, "sleep"):
+                with self.assertRaises(urllib.error.HTTPError):
+                    MODULE.get_json("https://x.invalid", 1)
+        self.assertEqual(call.call_count, 3)
+
+    def _run_main(self, *argv: str) -> int:
+        with patch.object(sys, "argv", ["research_metadata.py", *argv]):
+            with contextlib.redirect_stdout(io.StringIO()):
+                return MODULE.main()
+
+    def test_cli_offline_writes_report_and_exits_zero(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "meta.json"
+            code = self._run_main("--title", "Book", "--offline", "--output", str(output))
+            self.assertEqual(code, 0)
+            data = json.loads(output.read_text(encoding="utf-8"))
+            self.assertEqual(data["decision"], "manual_confirmation_required")
+            self.assertEqual(data["query"]["title"], "Book")
+            self.assertEqual(data["candidates"], [])
+
+    def test_cli_rejects_invalid_isbn(self) -> None:
+        with self.assertRaises(ValueError):
+            self._run_main("--isbn", "978-5-17-118366-1", "--offline")
 
 
 if __name__ == "__main__":

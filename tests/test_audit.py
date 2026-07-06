@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import importlib.util
+import io
+import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 
@@ -40,6 +44,28 @@ class AuditHelperTests(unittest.TestCase):
             path = Path(directory) / "sample.bin"
             path.write_bytes(payload)
             self.assertEqual(MODULE.sha256(path), hashlib.sha256(payload).hexdigest())
+
+    def _run_main(self, *argv: str) -> tuple[int, str]:
+        buffer = io.StringIO()
+        with patch.object(sys, "argv", ["audit_library.py", *argv]):
+            with contextlib.redirect_stdout(buffer):
+                code = MODULE.main()
+        return code, buffer.getvalue()
+
+    def test_cli_exit_zero_on_empty_library(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            code, output = self._run_main(directory)
+        self.assertEqual(code, 0)
+        self.assertIn("SUMMARY files=0", output)
+
+    def test_cli_exit_one_on_unreadable_mp3(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            book = Path(directory) / "book"
+            book.mkdir()
+            (book / "01.mp3").write_bytes(b"not a real mpeg stream")
+            code, output = self._run_main(directory)
+        self.assertEqual(code, 1)
+        self.assertIn("ERROR", output)
 
 
 if __name__ == "__main__":

@@ -1,8 +1,13 @@
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
+import json
+import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 
@@ -129,6 +134,25 @@ class ManifestTests(unittest.TestCase):
             (root / "cover.jpg").write_bytes(b"\xff\xd8\xff\xe0 jpeg body")
             book = {"sources": ["01.mp3"], "author": "A", "title": "T", "cover": "cover.jpg"}
             self.assertIsNone(MODULE.check_cover_coverage(root, book, []))
+
+    def _run_main(self, *argv: str) -> int:
+        with patch.object(sys, "argv", ["normalize_from_manifest.py", *argv]):
+            with contextlib.redirect_stdout(io.StringIO()):
+                return MODULE.main()
+
+    def test_cli_refuses_existing_output(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            output = root / "out"
+            output.mkdir()
+            manifest = root / "manifest.json"
+            manifest.write_text(json.dumps({
+                "source_root": str(root),
+                "output": str(output),
+                "books": [{"sources": ["x"], "author": "A", "title": "T"}],
+            }), encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "refusing to overwrite"):
+                self._run_main(str(manifest), "--check")
 
 
 if __name__ == "__main__":
