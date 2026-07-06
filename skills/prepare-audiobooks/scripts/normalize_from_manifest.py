@@ -97,12 +97,48 @@ def source_files(root: Path, entries: list[str]) -> list[Path]:
     return result
 
 
+def supported_cover(data: bytes) -> bool:
+    return (
+        data.startswith(b"\xff\xd8\xff")
+        or data.startswith(b"\x89PNG\r\n\x1a\n")
+        or (data.startswith(b"RIFF") and data[8:12] == b"WEBP")
+    )
+
+
+def cover_path(root: Path, book: dict[str, object]) -> Path | None:
+    cover = book.get("cover")
+    if not cover:
+        return None
+    path = Path(str(cover)).expanduser()
+    return path if path.is_absolute() else root / path
+
+
+def has_embedded_cover(path: Path) -> bool:
+    return bool(load_id3(path).getall("APIC"))
+
+
+def check_cover_coverage(root: Path, book: dict[str, object], files: list[Path]) -> None:
+    """Guarantee every output file will end up with a cover before any copying starts."""
+    cover = cover_path(root, book)
+    if cover is not None:
+        if not cover.is_file():
+            raise FileNotFoundError(f"cover not found: {cover}")
+        if not supported_cover(cover.read_bytes()[:16]):
+            raise RuntimeError(f"unsupported cover: {cover}")
+        return
+    missing = [path for path in files if not has_embedded_cover(path)]
+    if missing:
+        raise RuntimeError(
+            f"{folder_name(book)}: {len(missing)} of {len(files)} source file(s) have no embedded cover "
+            f"and the manifest sets no book-level 'cover'"
+        )
+
+
 def jpeg_cover(path: Path) -> bytes:
     data = path.read_bytes()
     if data.startswith(b"\xff\xd8\xff"):
         return data
-    supported = data.startswith(b"\x89PNG\r\n\x1a\n") or (data.startswith(b"RIFF") and data[8:12] == b"WEBP")
-    if not supported:
+    if not supported_cover(data):
         raise RuntimeError(f"unsupported cover: {path}")
     converted = subprocess.run(
         ["ffmpeg", "-v", "error", "-i", "pipe:0", "-frames:v", "1", "-f", "image2pipe", "-vcodec", "mjpeg", "pipe:1"],
@@ -176,6 +212,7 @@ def main() -> int:
     total = 0
     for book in books:
         files = source_files(root, book["sources"])
+        check_cover_coverage(root, book, files)
         plan.append((book, files))
         total += len(files)
         print(f"PLAN\t{folder_name(book)}\t{len(files)} MP3")
@@ -207,11 +244,10 @@ def main() -> int:
                 destinations.append(destination)
 
             cover_data: bytes | None = None
-            if book.get("cover"):
-                cover_path = Path(str(book["cover"])).expanduser()
-                cover_path = cover_path if cover_path.is_absolute() else root / cover_path
-                cover_data = jpeg_cover(cover_path)
-                (destination_dir / "Обложка.jpg").write_bytes(cover_data)
+            source_cover = cover_path(root, book)
+            if source_cover is not None:
+                cover_data = jpeg_cover(source_cover)
+                (destination_dir / f"{locale['cover']}.jpg").write_bytes(cover_data)
 
             total_tracks = len(destinations)
             for number, destination in enumerate(destinations, start=1):

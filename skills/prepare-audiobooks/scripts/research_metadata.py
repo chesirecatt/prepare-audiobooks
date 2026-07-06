@@ -16,7 +16,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
-USER_AGENT = "prepare-audiobooks/0.4 (+https://github.com/)"
+USER_AGENT = "prepare-audiobooks/0.5 (+https://github.com/)"
 
 
 def clean_isbn(value: str) -> str:
@@ -289,7 +289,7 @@ def research(args: argparse.Namespace) -> dict[str, Any]:
                                  "total_hits": total_hits, "parsed_candidates": len(candidates)})
             else:
                 providers.extend(response)
-        except (OSError, ValueError, KeyError, json.JSONDecodeError, urllib.error.URLError) as error:
+        except (OSError, ValueError, KeyError, RuntimeError, json.JSONDecodeError, urllib.error.URLError) as error:
             errors.append({"provider": name, "error": str(error)})
     return {
         "schema_version": 1,
