@@ -46,6 +46,14 @@ class ManifestTests(unittest.TestCase):
         }
         self.assertEqual(MODULE.folder_name(book), "Имя Автора - Цикл - 03 - Название")
 
+    def test_folder_without_series(self) -> None:
+        book = {"author": "Автор", "title": "Название"}
+        self.assertEqual(MODULE.folder_name(book), "Автор - Название")
+
+    def test_folder_with_series_without_part(self) -> None:
+        book = {"author": "Автор", "title": "Название", "series": "Цикл"}
+        self.assertEqual(MODULE.folder_name(book), "Автор - Цикл - Название")
+
     def test_invalid_metadata_sources_are_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             manifest = {
