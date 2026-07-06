@@ -16,7 +16,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
-USER_AGENT = "prepare-audiobooks/0.5 (+https://github.com/)"
+USER_AGENT = "prepare-audiobooks/0.6 (+https://github.com/)"
 
 
 def clean_isbn(value: str) -> str:
