@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import argparse
 import importlib.util
 import io
 import json
@@ -56,6 +57,23 @@ class ResearchMetadataTests(unittest.TestCase):
         self.assertEqual(items[0]["publisher"], "АСТ")
         self.assertEqual(items[0]["year"], 2019)
         self.assertEqual(items[0]["identifiers"]["rsl_record"], "01010100746")
+
+    def test_provider_runtime_error_is_recorded_not_raised(self) -> None:
+        # Regression: a RuntimeError from the experimental RSL adapter must be
+        # recorded in errors[] and let other providers' results survive, instead
+        # of crashing the whole research run.
+        args = argparse.Namespace(isbn=None, doi=None, title="Book", author=None,
+                                  language="ru", timeout=1, offline=False, rsl=True)
+        surviving = [MODULE.candidate("open_library", "https://ol.invalid", title="Book")]
+        with patch.object(MODULE, "openlibrary", return_value=surviving), \
+             patch.object(MODULE, "google_books", return_value=[]), \
+             patch.object(MODULE, "rsl_search",
+                          side_effect=RuntimeError("RSL CSRF token not found; site layout changed")):
+            result = MODULE.research(args)
+        rsl_errors = [entry for entry in result["errors"] if entry["provider"] == "rsl_catalog"]
+        self.assertEqual(len(rsl_errors), 1)
+        self.assertIn("CSRF", rsl_errors[0]["error"])
+        self.assertEqual([item["provider"] for item in result["candidates"]], ["open_library"])
 
 
 if __name__ == "__main__":
