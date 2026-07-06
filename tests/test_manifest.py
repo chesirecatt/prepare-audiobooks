@@ -46,6 +46,32 @@ class ManifestTests(unittest.TestCase):
         }
         self.assertEqual(MODULE.folder_name(book), "Имя Автора - Цикл - 03 - Название")
 
+    def test_invalid_metadata_sources_are_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            manifest = {
+                "source_root": directory,
+                "output": str(Path(directory) / "out"),
+                "books": [
+                    {"sources": ["book"], "author": "A", "title": "T",
+                     "metadata_sources": ["not-a-url"]}
+                ],
+            }
+            with self.assertRaisesRegex(RuntimeError, "metadata_sources"):
+                MODULE.validate_manifest(manifest)
+
+    def test_non_positive_series_part_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            manifest = {
+                "source_root": directory,
+                "output": str(Path(directory) / "out"),
+                "books": [
+                    {"sources": ["book"], "author": "A", "title": "T",
+                     "series": "S", "series_part": 0}
+                ],
+            }
+            with self.assertRaisesRegex(RuntimeError, "series_part"):
+                MODULE.validate_manifest(manifest)
+
     def test_duplicate_folder_is_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             manifest = {
