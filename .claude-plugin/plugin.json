@@ -1,0 +1,11 @@
+{
+  "name": "prepare-audiobooks",
+  "version": "0.5.0",
+  "description": "Поиск метаданных, аудит и безопасная подготовка MP3-аудиокниг для Android",
+  "author": {
+    "name": "Илья Поляков"
+  },
+  "homepage": "https://github.com/chesirecatt/prepare-audiobooks",
+  "repository": "https://github.com/chesirecatt/prepare-audiobooks",
+  "license": "MIT"
+}

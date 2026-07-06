@@ -50,11 +50,13 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 ```
 
-## Install in Codex
+## Install
 
-This repository is a Codex plugin. After cloning, add it through a configured local marketplace, or copy `skills/prepare-audiobooks` into a Codex skills directory.
+This repository is both a Codex plugin and a Claude Code plugin. The payload is shared (`skills/prepare-audiobooks` with `SKILL.md`, scripts, and references); only the manifests differ: `.codex-plugin/` for Codex and `.claude-plugin/` for Claude Code.
 
-For repository-scoped use:
+### Codex
+
+After cloning, add the plugin through a configured local marketplace, or copy `skills/prepare-audiobooks` into a Codex skills directory. For repository-scoped use:
 
 ```bash
 mkdir -p .agents/skills
@@ -62,6 +64,24 @@ cp -a skills/prepare-audiobooks .agents/skills/
 ```
 
 Start a new Codex session and invoke `$prepare-audiobooks`.
+
+### Claude Code
+
+Through a marketplace (recommended):
+
+```
+/plugin marketplace add chesirecatt/prepare-audiobooks
+/plugin install prepare-audiobooks@chesirecatt-audiobooks
+```
+
+Or copy the skill into your personal directory manually:
+
+```bash
+mkdir -p ~/.claude/skills
+cp -a skills/prepare-audiobooks ~/.claude/skills/
+```
+
+Start a new session and invoke `/prepare-audiobooks`, or let Claude load the skill automatically based on its description.
 
 ## Script usage
 
