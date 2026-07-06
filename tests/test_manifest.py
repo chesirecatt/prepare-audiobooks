@@ -75,6 +75,27 @@ class ManifestTests(unittest.TestCase):
         self.assertTrue(MODULE.valid_isbn("978-5-17-118366-0"))
         self.assertFalse(MODULE.valid_isbn("978-5-17-118366-1"))
 
+    def test_missing_cover_is_rejected_before_copying(self) -> None:
+        # Regression: --check must fail up front (not after copying every file at
+        # the post-tag step) when no book-level cover is set and a source file has
+        # no embedded APIC.
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            track = root / "01.mp3"
+            track.write_bytes(b"placeholder without an id3 header")
+            book = {"sources": ["01.mp3"], "author": "A", "title": "T"}
+            with self.assertRaisesRegex(RuntimeError, "no embedded cover"):
+                MODULE.check_cover_coverage(root, book, [track])
+
+    def test_book_level_cover_satisfies_coverage(self) -> None:
+        # Regression: a valid book-level cover clears the coverage check without
+        # inspecting source files.
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "cover.jpg").write_bytes(b"\xff\xd8\xff\xe0 jpeg body")
+            book = {"sources": ["01.mp3"], "author": "A", "title": "T", "cover": "cover.jpg"}
+            self.assertIsNone(MODULE.check_cover_coverage(root, book, []))
+
 
 if __name__ == "__main__":
     unittest.main()
