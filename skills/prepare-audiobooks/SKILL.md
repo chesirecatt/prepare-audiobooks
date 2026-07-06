@@ -1,6 +1,6 @@
 ---
 name: prepare-audiobooks
-description: Audit, research, normalize, and verify multilingual audiobook libraries for Android players such as Sirin. Use for MP3 audiobook folders when Codex needs to inspect structure and ID3 metadata, detect duplicates and ordering risks, organize one book per folder, apply localized author/title/series/track tags, add or validate cover art, build a non-destructive ready-to-copy library, or troubleshoot missing books and covers after import. Supports English, Simplified Chinese, Russian, Spanish, Brazilian Portuguese, German, Japanese, French, Polish, and Korean.
+description: Audit, research, normalize, and verify multilingual audiobook libraries for Android players such as Sirin. Use for MP3 audiobook folders when the assistant needs to inspect structure and ID3 metadata, detect duplicates and ordering risks, organize one book per folder, apply localized author/title/series/track tags, add or validate cover art, build a non-destructive ready-to-copy library, or troubleshoot missing books and covers after import. Supports English, Simplified Chinese, Russian, Spanish, Brazilian Portuguese, German, Japanese, French, Polish, and Korean.
 ---
 
 # Prepare Audiobooks
