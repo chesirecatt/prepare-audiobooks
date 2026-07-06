@@ -75,6 +75,94 @@ class ResearchMetadataTests(unittest.TestCase):
         self.assertIn("CSRF", rsl_errors[0]["error"])
         self.assertEqual([item["provider"] for item in result["candidates"]], ["open_library"])
 
+    def test_openlibrary_isbn_response_maps_to_candidate(self) -> None:
+        payload = {
+            "ISBN:9785171183660": {
+                "url": "https://openlibrary.org/books/OL1M",
+                "title": "Будущее",
+                "authors": [{"name": "Дмитрий Глуховский"}],
+                "publishers": [{"name": "АСТ"}],
+                "publish_date": "2019",
+                "subjects": [{"name": "Fiction"}],
+                "cover": {"large": "https://covers.openlibrary.org/b/id/1-L.jpg"},
+                "identifiers": {"isbn_13": ["9785171183660"]},
+            }
+        }
+        with patch.object(MODULE, "get_json", return_value=payload) as call:
+            candidates = MODULE.openlibrary("9785171183660", None, None, 1)
+        self.assertEqual(call.call_count, 1)
+        self.assertEqual(len(candidates), 1)
+        item = candidates[0]
+        self.assertEqual(item["provider"], "open_library")
+        self.assertEqual(item["match"], "isbn")
+        self.assertEqual(item["confidence"], 1.0)
+        self.assertEqual(item["source_url"], "https://openlibrary.org/books/OL1M")
+        self.assertEqual(item["title"], "Будущее")
+        self.assertEqual(item["authors"], ["Дмитрий Глуховский"])
+        self.assertEqual(item["publisher"], "АСТ")
+        self.assertEqual(item["year"], 2019)
+        self.assertEqual(item["cover_url"], "https://covers.openlibrary.org/b/id/1-L.jpg")
+        self.assertEqual(item["identifiers"], {"isbn_13": ["9785171183660"]})
+
+    def test_google_books_isbn_response_maps_to_candidate(self) -> None:
+        payload = {
+            "items": [
+                {
+                    "volumeInfo": {
+                        "title": "Future",
+                        "authors": ["Dmitry Glukhovsky"],
+                        "publisher": "AST",
+                        "publishedDate": "2019-05-01",
+                        "description": "A novel.",
+                        "categories": ["Fiction"],
+                        "infoLink": "https://books.google/info",
+                        "imageLinks": {"thumbnail": "https://books.google/thumb.jpg"},
+                        "industryIdentifiers": [{"type": "ISBN_13", "identifier": "9785171183660"}],
+                    }
+                }
+            ]
+        }
+        with patch.object(MODULE, "get_json", return_value=payload):
+            candidates = MODULE.google_books("9785171183660", None, None, 1)
+        self.assertEqual(len(candidates), 1)
+        item = candidates[0]
+        self.assertEqual(item["provider"], "google_books")
+        self.assertEqual(item["match"], "isbn")
+        self.assertEqual(item["source_url"], "https://books.google/info")
+        self.assertEqual(item["title"], "Future")
+        self.assertEqual(item["authors"], ["Dmitry Glukhovsky"])
+        self.assertEqual(item["publisher"], "AST")
+        self.assertEqual(item["year"], 2019)
+        self.assertEqual(item["description"], "A novel.")
+        self.assertEqual(item["cover_url"], "https://books.google/thumb.jpg")
+        self.assertEqual(item["identifiers"], {"isbn_13": "9785171183660"})
+
+    def test_crossref_doi_response_maps_to_candidate(self) -> None:
+        payload = {
+            "message": {
+                "title": ["A Crossref Work"],
+                "author": [{"given": "Jane", "family": "Doe"}],
+                "publisher": "Elsevier",
+                "published-print": {"date-parts": [[2019, 5, 1]]},
+                "abstract": "Abstract text.",
+                "subject": ["Computer Science"],
+                "URL": "https://doi.org/10.1000/xyz",
+            }
+        }
+        with patch.object(MODULE, "get_json", return_value=payload):
+            candidates = MODULE.crossref("10.1000/xyz", 1)
+        self.assertEqual(len(candidates), 1)
+        item = candidates[0]
+        self.assertEqual(item["provider"], "crossref")
+        self.assertEqual(item["match"], "doi")
+        self.assertEqual(item["confidence"], 1.0)
+        self.assertEqual(item["title"], "A Crossref Work")
+        self.assertEqual(item["authors"], ["Jane Doe"])
+        self.assertEqual(item["publisher"], "Elsevier")
+        self.assertEqual(item["year"], 2019)
+        self.assertEqual(item["description"], "Abstract text.")
+        self.assertEqual(item["identifiers"], {"doi": "10.1000/xyz"})
+
 
 if __name__ == "__main__":
     unittest.main()
